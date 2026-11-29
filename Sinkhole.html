@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f4efe6">
+<title>SINKHOLE</title>
+<style>
+:root{--ink:#2a2622;--paper:#f4efe6;--accent:#c4572e;--gold:#f4b400;--muted:#7a6f63}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"hud" "stage" "controls" "help";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{grid-area:hud;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;padding:8px 10px 0;font-weight:800;font-size:14px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#hud .k{color:var(--muted);font-weight:700;margin-right:4px;font-size:.78em}
+#hud .grp{white-space:nowrap}
+#hud .gd{color:#a87400}
+#hud button{font:inherit;font-size:12px;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;box-shadow:0 2px 0 var(--ink);color:var(--ink);cursor:pointer;min-width:34px}
+#stage{grid-area:stage;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:6px}
+#screen{position:relative;border:3px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 4px 0 var(--ink);background:#e9e2d4;flex:none}
+#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u,1)*13px);line-height:1.3}
+#overlay.hidden{display:none}
+#overlay.ready{align-items:flex-start;padding-top:4%;cursor:pointer}
+.panel{background:rgba(251,248,242,.95);border:2px solid var(--ink);border-radius:12px;padding:1em 1.5em;text-align:center;box-shadow:0 3px 0 var(--ink);max-width:94%;max-height:94%;overflow:auto}
+.logo{font-weight:900;font-size:3.2em;letter-spacing:.08em;line-height:1;text-shadow:.07em .07em 0 var(--gold);margin:.05em 0 .15em}
+.tag{color:var(--muted);font-weight:700;margin-bottom:.8em}
+h2{margin:0 0 .3em;font-size:2em;font-weight:900;letter-spacing:.04em}
+.btn{font:inherit;font-weight:800;font-size:1.15em;background:var(--accent);color:#fff;border:2px solid var(--ink);border-radius:10px;padding:.45em 1.3em;box-shadow:0 3px 0 var(--ink);cursor:pointer;margin:.25em}
+.btn.alt{background:#fff;color:var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.sel{display:flex;align-items:center;justify-content:center;gap:.6em;margin:.2em 0 .6em;font-weight:700}
+.sel button{font:inherit;font-weight:900;background:#fff;border:2px solid var(--ink);border-radius:8px;width:2.2em;height:2em;box-shadow:0 2px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.sel span{min-width:11em}
+.small{color:var(--muted);font-size:.85em;margin-top:.5em}
+.keys{font-size:.85em;margin-top:.6em;color:var(--ink)}
+kbd{font:inherit;font-weight:800;background:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:0 .3em;box-shadow:0 1px 0 var(--ink)}
+.banner{background:rgba(251,248,242,.95);border:2px solid var(--ink);border-radius:10px;padding:.45em 1.1em;text-align:center;box-shadow:0 3px 0 var(--ink);font-size:1.15em}
+.banner .sub{font-size:.8em;color:var(--muted);font-weight:700}
+.banner .tip{font-size:.85em;font-weight:700;color:var(--accent);margin-top:.15em}
+#controls{grid-area:controls;display:none}
+body.touch #controls{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 16px}
+#dpad{width:156px;height:156px;border-radius:50%;background:#fff;border:3px solid var(--ink);position:relative;touch-action:none;box-shadow:0 4px 0 var(--ink);flex:none}
+#dpad .a{position:absolute;width:46px;height:46px;display:grid;place-items:center;font-size:20px;border-radius:12px;color:var(--ink);pointer-events:none}
+#dpad .a.on{background:var(--accent);color:#fff}
+#dpad .up{left:52px;top:4px}#dpad .down{left:52px;bottom:4px}#dpad .left{left:4px;top:52px}#dpad .right{right:4px;top:52px}
+#dpad .hub{position:absolute;left:62px;top:62px;width:26px;height:26px;border-radius:50%;background:#efe7d8;border:2px solid var(--ink)}
+#digs{display:flex;gap:14px;align-items:center;flex:none}
+.dig{width:78px;height:78px;border-radius:50%;border:3px solid var(--ink);background:var(--gold);font:inherit;font-weight:900;font-size:13px;line-height:1.1;box-shadow:0 4px 0 var(--ink);touch-action:none;color:var(--ink);padding:0}
+.dig.on{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.dig b{display:block;font-size:20px}
+#help{grid-area:help;text-align:center;font-size:13px;color:var(--muted);padding:6px 8px 10px}
+body.touch #help{display:none}
+@media (orientation:landscape){
+  body.touch #app{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud hud hud" "dpad stage digs"}
+  body.touch #controls{display:contents}
+  body.touch #dpad{grid-area:dpad;align-self:center;margin:0 6px 0 14px}
+  body.touch #digs{grid-area:digs;align-self:center;flex-direction:column-reverse;margin:0 14px 0 6px}
+  body.touch #hud{padding-top:4px;font-size:13px}
+  body.touch #digR{margin-left:40px} body.touch #digL{margin-right:40px}
+}
+@media (orientation:portrait){
+  body.touch #app{display:flex;flex-direction:column;justify-content:center;gap:4px}
+  body.touch #stage{flex:none;padding:10px 8px}
+  body.touch #controls{padding:14px 22px 10px}
+}
+@media (max-width:420px){#hud{font-size:12.5px;gap:2px 10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <span class="grp"><span class="k">SCORE</span><span id="hScore">000000</span></span>
+    <span class="grp"><span class="k">HI</span><span id="hHi">000000</span></span>
+    <span class="grp"><span class="k">LEVEL</span><span id="hLevel">1</span></span>
+    <span class="grp gd"><span class="k">GOLD</span><span id="hGold">0</span></span>
+    <span class="grp"><span class="k">LIVES</span><span id="hLives">5</span></span>
+    <span class="grp"><button id="bHint" aria-label="Hint">?</button> <button id="bPause" aria-label="Pause">II</button> <button id="bMute" aria-label="Sound">♪</button></span>
+  </div>
+  <div id="stage"><div id="screen"><canvas id="cv"></canvas><div id="overlay"></div></div></div>
+  <div id="controls">
+    <div id="dpad"><div class="hub"></div><div class="a up">▲</div><div class="a left">◀</div><div class="a right">▶</div><div class="a down">▼</div></div>
+    <div id="digs"><button class="dig" id="digL"><b>◣</b>DIG</button><button class="dig" id="digR"><b>◢</b>DIG</button></div>
+  </div>
+  <div id="help"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>Z</kbd> dig left &nbsp;<kbd>X</kbd> dig right &nbsp;·&nbsp; <kbd>H</kbd> hint &nbsp;<kbd>P</kbd> pause &nbsp;<kbd>R</kbd> restart level &nbsp;<kbd>M</kbd> sound</div>
+</div>
+<script>
+(() => {
+'use strict';
+// SINKHOLE levels — original designs.
+// Legend: ' ' empty | # brick (diggable) | X concrete | H ladder | - bar
+//         S hidden ladder (appears when all gold taken) | $ gold
+//         T trap brick (looks solid, isn't) | P player | E enemy
+const LEVELS = [
+{ name: "First Dig", tip: "Gold under a floor? Stand on the floor above and dig down into it.", map: [
+"             S              ",
+"             S              ",
+"  $          S    E     $   ",
+"####H###################H###",
+"    H                   H   ",
+"    H                   H   ",
+"    H    $         $    H   ",
+"##########H#######H#########",
+"          H       H         ",
+"          H       H         ",
+"   P      H       H    $    ",
+"#####H##############H#######",
+"     H  $     $     H       ",
+"     H              H   $   ",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "Monkey Bars", tip: "Hanging on a bar? Press down to let go.", map: [
+" S                          ",
+" S                          ",
+" S  $   --------------  $   ",
+"######H#              #H####",
+"      H                H    ",
+"      H    $    $      H    ",
+"  $   H    ######      H  $ ",
+"######H#              #H####",
+"      H                H    ",
+"      H                H    ",
+"  $   H --------------- H $ ",
+"######H#              #H####",
+"      H       $        H    ",
+"  P   H    E           H  E ",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "The Vaults", tip: "Dig through a vault roof to get in, then dig the floor to get out.", map: [
+"                         S  ",
+"                         S  ",
+"   $       E             S  ",
+"##H###X####X####X####X###H##",
+"  H   X$  $X    X $$ X   H  ",
+"  H   X####X    X####X   H  ",
+"  H                      H  ",
+"  H   $    -------   $   H  ",
+"##H########       #######H##",
+"  H                      H  ",
+"  H   $       $       $  H  ",
+"##H######################H##",
+"  H                      H  ",
+"  H  P    E         $    H  ",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "False Floors", tip: "Some bricks are fake. You'll drop straight through.", map: [
+"                          S ",
+"                          S ",
+"        $  E     $      $ S ",
+"#####TT####H####TT#####H####",
+"           H           H    ",
+"   $       H    $      H    ",
+"##H#####TTT######H#####T####",
+"  H              H          ",
+"  H   $    E     H    $     ",
+"##########H######H####TT####",
+"          H      H          ",
+"  $       H  $   H     $    ",
+"####TTT###H######H###TTT####",
+"  P       H      H       E  ",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "Pyramid", tip: "Work down through the chambers by digging each floor.", map: [
+"             S              ",
+"             S              ",
+"             S              ",
+"  $   -----  S  -----   $ E ",
+"###H##     #####     ##H####",
+"   H      #  $  #      H    ",
+"   H     #########     H    ",
+"   H    # $     $ #    H    ",
+"   H   #############   H    ",
+"   H  #$    E      $#  H    ",
+"   H ################# H    ",
+"   H                   H    ",
+"   H   $     P     $   H  E ",
+"############################",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "Ladder Maze", tip: "Trap a robot, then run across its head.", map: [
+"S                          S",
+"S                          S",
+"S  $    E    $    E    $   S",
+"#####H######  ######H#######",
+"     H              H       ",
+"  $  H    --------- H  $    ",
+"##########H######H##########",
+"          H      H          ",
+"   $  E   H  $   H   E  $   ",
+"###H##########T########H####",
+"   H                   H    ",
+"   H  $    $  $    $   H    ",
+"#######H#########H##########",
+"  P    H         H      $   ",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "Catacombs", tip: "Sealed rooms: dig in from above, dig out through the floor.", map: [
+"                          S ",
+"                          S ",
+"   $      E               S ",
+"X######X###H##X######X###H#X",
+"X      X   H  X      X   H X",
+"X  $   X $ H      $  X  $H X",
+"X######X######X######X###H#X",
+"X      X      X      X   H X",
+"X $  E    $   X  $   X  $H X",
+"X######X######X######X###H#X",
+"X      X      X      X   H X",
+"X      X      X      X   H X",
+"X  $      P      $ E     H X",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+
+{ name: "Gauntlet", tip: "Dig early so the bricks close before they climb out.", map: [
+"S                          S",
+"S                          S",
+"S $   E     $     E     $  S",
+"####H##########TT###H#######",
+"    H----------  ---H       ",
+"    H   $         $ H   $   ",
+"##########H#########H#######",
+"          H         H       ",
+" $   E    H  $  $   H  E  $ ",
+"###H#########TT########H####",
+"   H                   H    ",
+"   H --------------    H    ",
+" P H   $        $   $  H  E ",
+"############################",
+"############################",
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXX"]},
+];
+
+// ============================================================ config
+const W = 28, H = 16, TS = 16, FW = W * TS, FH = H * TS;
+const CFG = {
+  pRun: 5.2, pClimb: 4.4, pBar: 4.4, pFall: 7.5,
+  eRun: 3.2, eClimb: 2.7, eBar: 2.7, eFall: 6.5,
+  digTime: 0.3, holeOpen: 3.9, holeFill: 0.6, trapTime: 3.0,
+  respawn: 1.0, spawn: 0.9, digBuffer: 0.3, touchR: 0.72, startLives: 5,
+};
+const C = {
+  bgTop: '#dbe8f1', bgBot: '#f2e7d3', dot: 'rgba(90,70,40,0.07)',
+  mortar: '#efd8c2', brick: '#c4643a', brickHi: '#de8b60', brickLo: '#9b4927',
+  conc: '#9aa4ae', concHi: '#cad1d7', concLo: '#6a7480',
+  ladD: '#7a4a22', ladL: '#b37c47', rung: '#a56d39',
+  bar: '#3b424b', barHi: '#8c95a0',
+  gOut: '#8a5900', g: '#f4b400', gHi: '#ffe589',
+  hat: '#f2c230', hatD: '#c38e0f', lamp: '#fffbd4', skin: '#f0c39b', eye: '#262626',
+  suit: '#2f6fc4', suitD: '#1e4b8e', belt: '#e8e0d2', boot: '#3b2a1e', tool: '#5c6772', toolHi: '#a6b1bc',
+  en: '#d8443a', enD: '#96291f', enL: '#f2846f', visor: '#262a30', eyeE: '#7ef0ff', metal: '#6b747e', metalD: '#40464d',
+  ink: '#2a2622',
+};
+
+// ============================================================ storage (best effort)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sinkhole.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sinkhole.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+// ============================================================ state
+let state = 'title';           // title | ready | playing | paused | dying | clear | over
+let levelIndex = 0, loop = 0, score = 0, lives = CFG.startLives, hi = store.get('hi', 0);
+let tiles = [], gold = new Uint8Array(W * H), holes = new Map(), revealed = false, revealT = -9;
+let player = null, enemies = [], goldLeft = 0, enemyMul = 1;
+let particles = [], popups = [];
+let clock = 0, dyingT = 0, clearT = 0, staticDirty = true, selLevel = 0;
+let muted = store.get('muted', false);
+let manual = false;            // test hook: freeze the real-time loop
+let hint = null, digNo = null;
+
+// ============================================================ map helpers
+const inb = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+const tileAt = (x, y) => inb(x, y) ? tiles[y * W + x] : 'X';
+const holeAt = (x, y) => holes.get(y * W + x);
+function isOpenHole(x, y) { const h = holeAt(x, y); return !!h && h.phase !== 'dig'; }
+function isSolid(x, y) { const c = tileAt(x, y); return c === 'X' || (c === '#' && !isOpenHole(x, y)); }
+function isLadder(x, y) { const c = tileAt(x, y); return c === 'H' || (c === 'S' && revealed); }
+function isBar(x, y) { return tileAt(x, y) === '-'; }
+function passable(x, y) { return inb(x, y) && !isSolid(x, y); }
+
+function cellOf(e) { return e.moving && e.t >= 0.5 ? [e.tx, e.ty] : [e.x, e.y]; }
+function posOf(e) { return [e.x + (e.tx - e.x) * e.t, e.y + (e.ty - e.y) * e.t]; }
+function live(e) { return e.state !== 'dead'; }
+function enemyAtCell(x, y, except) {
+  for (const e of enemies) { if (e === except || !live(e)) continue; const c = cellOf(e); if (c[0] === x && c[1] === y) return e; }
+  return null;
+}
+function stableEnemyAt(x, y, except) {
+  for (const e of enemies) {
+    if (e === except || !live(e) || (e.moving && e.mode === 'fall')) continue;
+    const c = cellOf(e); if (c[0] === x && c[1] === y) return e;
+  }
+  return null;
+}
+function enemyBlocking(x, y, except) {
+  for (const o of enemies) {
+    if (o === except || !live(o)) continue;
+    if ((o.x === x && o.y === y) || (o.moving && o.tx === x && o.ty === y)) return true;
+  }
+  return false;
+}
+function supported(e) {
+  const x = e.x, y = e.y;
+  if (y >= H - 1) return true;
+  if (isLadder(x, y) || isBar(x, y)) return true;
+  if (isSolid(x, y + 1) || isLadder(x, y + 1)) return true;
+  if (e.noFall && e.noFall.x === x && e.noFall.y === y + 1 && isOpenHole(x, y + 1)) return true;
+  return !!stableEnemyAt(x, y + 1, e);
+}
+
+// ============================================================ entities
+function newEntity(kind, x, y) {
+  return { kind, x, y, tx: x, ty: y, t: 0, moving: false, mode: 'run', speed: 1, dir: 1, anim: 0,
+    state: 'normal', trapT: 0, deadT: 0, spawnT: 0, waitT: 0, gold: false, goldFrom: -1, carry: 0,
+    noFall: null, digT: 0, digHole: null };
+}
+function speedFor(e, mode) {
+  if (e.kind === 'player') return mode === 'fall' ? CFG.pFall : mode === 'climb' ? CFG.pClimb : mode === 'bar' ? CFG.pBar : CFG.pRun;
+  const b = mode === 'fall' ? CFG.eFall : mode === 'climb' ? CFG.eClimb : mode === 'bar' ? CFG.eBar : CFG.eRun;
+  return mode === 'fall' ? b : b * enemyMul;
+}
+function startMove(e, nx, ny, mode) {
+  e.tx = nx; e.ty = ny; e.t = 0; e.moving = true; e.mode = mode; e.speed = speedFor(e, mode);
+  if (nx !== e.x) e.dir = nx > e.x ? 1 : -1;
+}
+// move along the grid, carrying leftover time into the next step
+function advance(e, dt, think, arrive) {
+  for (let guard = 0; dt > 0 && guard < 4; guard++) {
+    if (!e.moving) { think(e); if (!e.moving || state !== 'playing') return; }
+    const need = (1 - e.t) / e.speed;
+    if (dt >= need) {
+      dt -= need; e.x = e.tx; e.y = e.ty; e.t = 0; e.moving = false;
+      arrive(e); if (state !== 'playing') return;
+    } else { e.t += dt * e.speed; dt = 0; }
+  }
+}
+
+// ============================================================ input
+const input = { held: [], touchDir: null, digQ: 0, digAt: -9 };
+function activeDirs() { return input.touchDir ? [input.touchDir, ...input.held] : input.held; }
+function queueDig(d) { input.digQ = d; input.digAt = clock; }
+
+// ============================================================ player
+function playerThink(p) {
+  if (p.digT > 0) return;
+  if (goldLeft === 0 && p.y === 0) { levelClear(); return; }
+  if (!supported(p)) { startMove(p, p.x, p.y + 1, 'fall'); return; }
+  if (input.digQ) {
+    const d = input.digQ, fresh = clock - input.digAt <= CFG.digBuffer; input.digQ = 0;
+    if (fresh && tryDig(p, d)) return;
+    if (fresh) { digNo = { x: p.x + d, y: p.y + 1, until: clock + 0.4 }; sfx.nope(); }
+  }
+  for (const d of activeDirs()) if (tryStep(p, d)) return;
+}
+function tryStep(p, d) {
+  const x = p.x, y = p.y;
+  if (d === 'left' || d === 'right') {
+    const dx = d === 'left' ? -1 : 1; p.dir = dx;
+    if (passable(x + dx, y)) { startMove(p, x + dx, y, isBar(x + dx, y) ? 'bar' : 'run'); return true; }
+    return false;
+  }
+  if (d === 'up') {
+    if (isLadder(x, y) && passable(x, y - 1)) { startMove(p, x, y - 1, 'climb'); return true; }
+    return false;
+  }
+  if (d === 'down' && y < H - 1 && passable(x, y + 1)) {
+    if (isLadder(x, y + 1)) { startMove(p, x, y + 1, 'climb'); return true; }
+    if (isLadder(x, y) || isBar(x, y)) { startMove(p, x, y + 1, 'fall'); return true; }
+  }
+  return false;
+}
+function tryDig(p, d) {
+  const ax = p.x + d, ay = p.y + 1; p.dir = d;
+  if (!inb(ax, ay)) return false;
+  if (tileAt(ax, p.y) !== ' ' || gold[p.y * W + ax]) return false;
+  if (tileAt(ax, ay) !== '#' || holes.has(ay * W + ax)) return false;
+  if (enemyAtCell(ax, p.y) || enemyAtCell(ax, ay)) return false;
+  const h = { x: ax, y: ay, phase: 'dig', t: 0 };
+  holes.set(ay * W + ax, h); staticDirty = true;
+  p.digT = CFG.digTime; p.digHole = h;
+  burst(ax * TS + 8, ay * TS + 3, 7, [C.brick, C.brickHi, C.mortar], 50, 0.5, 260);
+  sfx.dig();
+  return true;
+}
+function playerArrive(p) {
+  const i = p.y * W + p.x;
+  if (gold[i]) {
+    gold[i] = 0; goldLeft--; addScore(100, p.x, p.y); sfx.gold();
+    burst(p.x * TS + 8, p.y * TS + 10, 8, [C.gHi, C.g, '#fff'], 45, 0.5, 60);
+    if (goldLeft === 0) reveal();
+  }
+  if (goldLeft === 0 && p.y === 0) levelClear();
+}
+function playerReverse(p) {
+  if (!p.moving || p.mode === 'fall') return;
+  const d = activeDirs()[0]; if (!d) return;
+  const mdx = p.tx - p.x, mdy = p.ty - p.y;
+  const rev = (d === 'left' && mdx > 0) || (d === 'right' && mdx < 0) ||
+              (d === 'up' && mdy > 0 && p.mode === 'climb') || (d === 'down' && mdy < 0);
+  if (!rev) return;
+  [p.x, p.tx] = [p.tx, p.x]; [p.y, p.ty] = [p.ty, p.y]; p.t = 1 - p.t;
+  if (mdx) p.dir = -p.dir;
+}
+
+// ============================================================ enemies
+const bfsDist = new Int16Array(W * H), bfsFirst = new Int16Array(W * H), bfsQ = new Int16Array(W * H), nbBuf = [];
+// enemies don't "see" open holes — that's the whole trick
+function pSolid(x, y) { const c = tileAt(x, y); return c === '#' || c === 'X'; }
+function pSupported(x, y) { return y >= H - 1 || isLadder(x, y) || isBar(x, y) || pSolid(x, y + 1) || isLadder(x, y + 1); }
+function pNeighbors(x, y, out) {
+  out.length = 0;
+  if (!pSupported(x, y)) { if (y + 1 < H && !pSolid(x, y + 1)) out.push(x, y + 1); return; }
+  if (x > 0 && !pSolid(x - 1, y)) out.push(x - 1, y);
+  if (x < W - 1 && !pSolid(x + 1, y)) out.push(x + 1, y);
+  if (isLadder(x, y) && y > 0 && !pSolid(x, y - 1)) out.push(x, y - 1);
+  if (y < H - 1 && !pSolid(x, y + 1) && (isLadder(x, y + 1) || isLadder(x, y) || isBar(x, y))) out.push(x, y + 1);
+}
+function enemyNextStep(e) {
+  const [tx, ty] = cellOf(player);
+  const s = e.y * W + e.x, tgt = ty * W + tx;
+  bfsDist.fill(-1); bfsDist[s] = 0; bfsFirst[s] = -1;
+  let qh = 0, qt = 0; bfsQ[qt++] = s;
+  let best = s, bestScore = (Math.abs(e.x - tx) * 2 + Math.abs(e.y - ty) * 3) * 100;
+  while (qh < qt) {
+    const cur = bfsQ[qh++];
+    if (cur === tgt) { best = cur; break; }
+    const cx = cur % W, cy = (cur / W) | 0;
+    pNeighbors(cx, cy, nbBuf);
+    for (let k = 0; k < nbBuf.length; k += 2) {
+      const nx = nbBuf[k], ny = nbBuf[k + 1], ni = ny * W + nx;
+      if (bfsDist[ni] >= 0) continue;
+      bfsDist[ni] = bfsDist[cur] + 1; bfsFirst[ni] = cur === s ? ni : bfsFirst[cur]; bfsQ[qt++] = ni;
+      const sc = (Math.abs(nx - tx) * 2 + Math.abs(ny - ty) * 3) * 100 + bfsDist[ni];
+      if (sc < bestScore) { bestScore = sc; best = ni; }
+    }
+  }
+  if (best === s) return null;
+  const f = bfsFirst[best]; return [f % W, (f / W) | 0];
+}
+function enemyThink(e) {
+  if (e.state !== 'normal' || e.waitT > 0) return;
+  if (!supported(e)) {
+    if (enemyAtCell(e.x, e.y + 1, e)) { e.waitT = 0.1; return; }
+    startMove(e, e.x, e.y + 1, 'fall'); return;
+  }
+  let step = null;
+  if (Math.random() < 0.06) {
+    pNeighbors(e.x, e.y, nbBuf);
+    if (nbBuf.length) { const k = ((Math.random() * nbBuf.length / 2) | 0) * 2; step = [nbBuf[k], nbBuf[k + 1]]; }
+  }
+  if (!step) step = enemyNextStep(e);
+  if (!step) { e.waitT = 0.2; return; }
+  const [nx, ny] = step;
+  if (!passable(nx, ny)) { e.waitT = 0.1; return; }
+  if (enemyBlocking(nx, ny, e)) { e.waitT = 0.15 + Math.random() * 0.1; return; }
+  const mode = ny < e.y ? 'climb' : ny > e.y ? (isLadder(nx, ny) ? 'climb' : 'fall') : (isBar(nx, ny) ? 'bar' : 'run');
+  startMove(e, nx, ny, mode);
+}
+function enemyArrive(e) {
+  if (e.noFall && (e.x !== e.noFall.x || e.y !== e.noFall.y - 1)) e.noFall = null;
+  const i = e.y * W + e.x, h = holeAt(e.x, e.y);
+  if (h && h.phase !== 'dig' && e.mode === 'fall' && supported(e)) {           // fell in!
+    e.state = 'trapped'; e.trapT = CFG.trapTime;
+    addScore(50, e.x, e.y); sfx.trap();
+    if (e.gold && e.y > 0 && tileAt(e.x, e.y - 1) === ' ' && !gold[i - W]) { gold[i - W] = 1; e.gold = false; }
+    return;
+  }
+  if (e.state === 'escaping') { e.state = 'normal'; e.noFall = { x: e.x, y: e.y + 1 }; }
+  if (gold[i] && !e.gold) {
+    if (Math.random() < 0.55) { gold[i] = 0; e.gold = true; e.goldFrom = i; e.carry = 10 + ((Math.random() * 25) | 0); }
+  } else if (e.gold && --e.carry <= 0 && canDrop(e.x, e.y)) { gold[i] = 1; e.gold = false; }
+}
+function canDrop(x, y) {
+  return tileAt(x, y) === ' ' && !gold[y * W + x] && isSolid(x, y + 1) && !holeAt(x, y + 1);
+}
+function tryEscape(e) {
+  if (!holeAt(e.x, e.y)) { e.state = 'normal'; return; }
+  if (e.y > 0 && passable(e.x, e.y - 1) && !enemyBlocking(e.x, e.y - 1, e)) {
+    e.state = 'escaping'; startMove(e, e.x, e.y - 1, 'climb');
+  } else e.trapT = 0.2;
+}
+function crushEnemy(e) {
+  addScore(200, e.x, e.y); sfx.crush();
+  burst(e.x * TS + 8, e.y * TS + 4, 10, [C.en, C.enL, C.metal, C.mortar], 60, 0.6, 240);
+  if (e.gold) restoreGold(e);
+  e.state = 'dead'; e.deadT = CFG.respawn; e.moving = false; e.noFall = null; e.t = 0;
+}
+function restoreGold(e) {
+  e.gold = false;
+  const o = e.goldFrom;
+  if (o >= 0 && tiles[o] === ' ' && !gold[o]) { gold[o] = 1; return; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (canDrop(x, y)) { gold[y * W + x] = 1; return; }
+  goldLeft--; if (goldLeft === 0) reveal();     // nowhere to put it: forgive it
+}
+function respawn(e) {
+  const pc = cellOf(player);
+  for (const row of [0, 1, 2]) {
+    const opts = [];
+    for (let x = 0; x < W; x++) {
+      if (tileAt(x, row) !== ' ' || gold[row * W + x] || enemyAtCell(x, row)) continue;
+      if (Math.abs(pc[0] - x) + Math.abs(pc[1] - row) < 3) continue;
+      opts.push(x);
+    }
+    if (opts.length) {
+      const x = opts[(Math.random() * opts.length) | 0];
+      Object.assign(e, { x, y: row, tx: x, ty: row, t: 0, moving: false, state: 'spawn', spawnT: CFG.spawn, waitT: 0, noFall: null });
+      e.dir = player.x >= x ? 1 : -1;
+      return;
+    }
+  }
+  e.deadT = 0.5;
+}
+function updateEnemy(e, dt) {
+  if (e.flashT > 0) e.flashT -= dt;
+  if (e.state === 'dead') { e.deadT -= dt; if (e.deadT <= 0) respawn(e); return; }
+  if (e.state === 'spawn') { e.spawnT -= dt; if (e.spawnT <= 0) e.state = 'normal'; return; }
+  if (e.state === 'trapped') { e.trapT -= dt; if (e.trapT <= 0 && !e.moving) tryEscape(e); if (!e.moving) return; }
+  if (e.waitT > 0) e.waitT -= dt;
+  advance(e, dt, enemyThink, enemyArrive);
+  if (e.moving) e.anim += dt * e.speed;
+}
+
+// ============================================================ holes
+function updateHoles(dt) {
+  for (const [k, h] of holes) {
+    h.t += dt;
+    if (h.phase === 'dig') {
+      if (enemyAtCell(h.x, h.y - 1)) {                     // someone stepped on it: dig fails
+        holes.delete(k); staticDirty = true; if (player.digHole === h) player.digT = 0; continue;
+      }
+      if (h.t >= CFG.digTime) { h.phase = 'open'; h.t = 0; }
+    } else if (h.phase === 'open') {
+      if (h.t >= CFG.holeOpen) { h.phase = 'fill'; h.t = 0; }
+    } else if (h.t >= CFG.holeFill) {
+      holes.delete(k); staticDirty = true; crushAt(h.x, h.y);
+      if (state !== 'playing') return;
+    }
+  }
+}
+function crushAt(x, y) {
+  for (const e of enemies) {
+    if (e.state === 'dead' || e.state === 'spawn') continue;
+    const c = cellOf(e); if (c[0] === x && c[1] === y) crushEnemy(e);
+  }
+  const pc = cellOf(player); if (pc[0] === x && pc[1] === y) killPlayer();
+}
+function reveal() {
+  if (revealed) return;
+  revealed = true; revealT = clock; staticDirty = true; sfx.reveal();
+  let sx = -1; for (let i = 0; i < W * H; i++) if (tiles[i] === 'S') { sx = i % W; break; }
+  if (sx >= 0) popups.push({ x: sx * TS + 8, y: 3 * TS, text: 'EXIT OPEN', life: 1.8, big: true });
+}
+
+// ============================================================ hint (route to the nearest gold, or to the exit)
+function bSolid(x, y) { const c = tileAt(x, y); return c === '#' || c === 'X'; }
+function bSup(x, y, hole) {
+  if (y >= H - 1 || isLadder(x, y) || isBar(x, y)) return true;
+  if (hole && hole[0] === x && hole[1] === y + 1) return false;
+  return bSolid(x, y + 1) || isLadder(x, y + 1);
+}
+function bFall(x, y, hole) { const p = [[x, y]]; while (!bSup(x, y, hole)) { y++; p.push([x, y]); } return p; }
+function hintEdges(x, y) {
+  const out = [];
+  if (!bSup(x, y)) { if (y + 1 < H) out.push({ p: bFall(x, y + 1) }); return out; }
+  for (const dx of [-1, 1]) if (inb(x + dx, y) && !bSolid(x + dx, y)) out.push({ p: bFall(x + dx, y) });
+  if (isLadder(x, y) && y > 0 && !bSolid(x, y - 1)) out.push({ p: [[x, y - 1]] });
+  if (y < H - 1 && !bSolid(x, y + 1) && (isLadder(x, y + 1) || isLadder(x, y) || isBar(x, y))) out.push({ p: bFall(x, y + 1) });
+  for (const dx of [-1, 1]) {
+    const ax = x + dx;
+    if (tileAt(ax, y) !== ' ' || gold[y * W + ax] || tileAt(ax, y + 1) !== '#') continue;
+    const hole = [ax, y + 1], p = bFall(ax, y, hole), l = p[p.length - 1];
+    if (l[0] === ax && l[1] === y + 1 && bSolid(ax - 1, y + 1) && bSolid(ax + 1, y + 1)) continue;  // would be buried
+    out.push({ p, dig: hole });
+  }
+  return out;
+}
+function computeHint() {
+  let onMap = false; for (let i = 0; i < W * H; i++) if (gold[i]) { onMap = true; break; }
+  if (goldLeft > 0 && !onMap) {
+    for (const e of enemies) if (e.gold) e.flashT = 4;
+    return { cells: [], digs: [], msg: 'A ROBOT HAS IT: TRAP IT' };
+  }
+  const isGoal = (x, y) => goldLeft > 0 ? gold[y * W + x] === 1 : y === 0;
+  const sx = player.moving ? player.tx : player.x, sy = player.moving ? player.ty : player.y, s0 = sy * W + sx;
+  const from = new Int16Array(W * H).fill(-2), edgeOf = new Array(W * H);
+  from[s0] = -1; const q = [s0];
+  for (let qh = 0; qh < q.length; qh++) {
+    const cur = q[qh], x = cur % W, y = (cur / W) | 0;
+    for (const e of hintEdges(x, y)) {
+      const hit = e.p.findIndex(([cx, cy]) => isGoal(cx, cy));
+      if (hit >= 0) {
+        const chain = []; for (let c = cur; c !== s0; c = from[c]) chain.push(edgeOf[c]);
+        chain.reverse();
+        const cells = [[sx, sy]], digs = [];
+        for (const ed of chain) { cells.push(...ed.p); if (ed.dig) digs.push(ed.dig); }
+        cells.push(...e.p.slice(0, hit + 1)); if (e.dig) digs.push(e.dig);
+        return { cells, digs, goal: e.p[hit], msg: goldLeft === 0 ? 'CLIMB OUT THE TOP' : digs.length ? 'DIG WHERE IT FLASHES' : null };
+      }
+      const [lx, ly] = e.p[e.p.length - 1], k = ly * W + lx;
+      if (from[k] !== -2) continue;
+      from[k] = cur; edgeOf[k] = e; q.push(k);
+    }
+  }
+  return { cells: [], digs: [], msg: 'NO ROUTE FROM HERE: PRESS R' };
+}
+function showHint() {
+  if (state !== 'playing' && state !== 'ready') return;
+  if (!player) return;
+  hint = computeHint(); hint.until = clock + 4.5;
+  if (hint.msg) popups.push({ x: FW / 2, y: 10, text: hint.msg, life: 2.6, big: true });
+  sfx.hint();
+}
+
+// ============================================================ flow
+function setupLevel(i) {
+  const L = LEVELS[i];
+  tiles = new Array(W * H); gold = new Uint8Array(W * H); holes = new Map();
+  revealed = false; revealT = -9; enemies = []; goldLeft = 0; particles = []; popups = []; hint = null; digNo = null;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = L.map[y][x], k = y * W + x; let t = c;
+    if (c === '$') { gold[k] = 1; goldLeft++; t = ' '; }
+    else if (c === 'P') { player = newEntity('player', x, y); t = ' '; }
+    else if (c === 'E') { enemies.push(newEntity('enemy', x, y)); t = ' '; }
+    tiles[k] = t;
+  }
+  for (const e of enemies) e.dir = player.x >= e.x ? 1 : -1;
+  enemyMul = 1 + 0.035 * i + 0.15 * loop;
+  staticDirty = true;
+}
+function loadLevel(i) { setupLevel(i); state = 'ready'; showOverlay('ready'); }
+function newGame(i) { score = 0; lives = CFG.startLives; loop = 0; levelIndex = i; loadLevel(i); }
+function beginPlay() { if (state === 'ready') { state = 'playing'; hideOverlay(); } }
+function killPlayer() {
+  if (state !== 'playing') return;
+  state = 'dying'; dyingT = 1.5; sfx.death();
+  const [px, py] = posOf(player);
+  burst(px * TS + 8, py * TS + 8, 18, [C.suit, C.hat, C.skin, '#fff'], 80, 1.0, 220);
+}
+function afterDeath() { lives--; if (lives <= 0) { state = 'over'; showOverlay('over'); } else loadLevel(levelIndex); }
+function levelClear() {
+  if (state !== 'playing') return;
+  state = 'clear'; clearT = 2.6; addScore(1000); lives = Math.min(9, lives + 1); sfx.clear();
+  store.set('maxLevel', Math.max(store.get('maxLevel', 0), Math.min(LEVELS.length - 1, levelIndex + 1)));
+  showOverlay('clear');
+}
+function nextLevel() { levelIndex++; if (levelIndex >= LEVELS.length) { levelIndex = 0; loop++; } loadLevel(levelIndex); }
+function togglePause() {
+  if (state === 'playing') { state = 'paused'; input.held.length = 0; input.touchDir = null; showOverlay('pause'); }
+  else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+}
+function restartLevel() {
+  if (state === 'paused') { state = 'playing'; hideOverlay(); }
+  if (state === 'ready') { state = 'playing'; hideOverlay(); }
+  killPlayer();
+}
+function toTitle() { state = 'title'; setupLevel(selLevel); showOverlay('title'); }
+function addScore(n, cx, cy) {
+  score += n;
+  if (score > hi) { hi = score; store.set('hi', hi); }
+  if (cx != null) popups.push({ x: cx * TS + 8, y: cy * TS + 2, text: '+' + n, life: 0.9 });
+}
+
+// ============================================================ update
+function update(dt) {
+  clock += dt;
+  for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  for (const p of popups) { p.y -= 14 * dt; p.life -= dt; }
+  popups = popups.filter(p => p.life > 0);
+  if (state === 'dying') { dyingT -= dt; if (dyingT <= 0) afterDeath(); return; }
+  if (state === 'clear') { clearT -= dt; if (clearT <= 0) nextLevel(); return; }
+  if (state !== 'playing') return;
+
+  updateHoles(dt); if (state !== 'playing') return;
+  const p = player;
+  if (p.digT > 0) { p.digT -= dt; if (p.digT <= 0) { p.digT = 0; p.digHole = null; } }
+  playerReverse(p);
+  advance(p, dt, playerThink, playerArrive); if (state !== 'playing') return;
+  if (p.moving) p.anim += dt * p.speed;
+  for (const e of enemies) { updateEnemy(e, dt); if (state !== 'playing') return; }
+
+  const [px, py] = posOf(p);
+  for (const e of enemies) {
+    if (e.state === 'dead' || e.state === 'spawn') continue;
+    const [ex, ey] = posOf(e);
+    if (Math.abs(ex - px) < CFG.touchR && Math.abs(ey - py) < CFG.touchR) { killPlayer(); return; }
+  }
+  if (goldLeft === 0 && !p.moving && p.y === 0) levelClear();
+}
+
+// ============================================================ rendering
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const screenEl = document.getElementById('screen');
+const sc = document.createElement('canvas'), sctx = sc.getContext('2d');
+let S = 2;
+
+function brickRect(c, x, y, w, h) {
+  c.fillStyle = C.brick; c.fillRect(x, y, w, h);
+  c.fillStyle = C.brickHi; c.fillRect(x, y, w, 1);
+  c.fillStyle = C.brickLo; c.fillRect(x, y + h - 1, w, 1);
+}
+function drawBrick(c, px, py) {
+  c.fillStyle = C.mortar; c.fillRect(px, py, 16, 16);
+  brickRect(c, px, py, 7, 7); brickRect(c, px + 8, py, 7, 7);
+  brickRect(c, px, py + 8, 3, 7); brickRect(c, px + 4, py + 8, 7, 7); brickRect(c, px + 12, py + 8, 4, 7);
+}
+function drawConcrete(c, px, py) {
+  c.fillStyle = C.conc; c.fillRect(px, py, 16, 16);
+  c.fillStyle = C.concHi; c.fillRect(px, py, 16, 1); c.fillRect(px, py, 1, 16);
+  c.fillStyle = C.concLo; c.fillRect(px, py + 15, 16, 1); c.fillRect(px + 15, py, 1, 16);
+  for (const [rx, ry] of [[3, 3], [11, 3], [3, 11], [11, 11]]) {
+    c.fillStyle = C.concLo; c.fillRect(px + rx, py + ry, 2, 2);
+    c.fillStyle = C.concHi; c.fillRect(px + rx, py + ry, 1, 1);
+  }
+}
+function drawLadder(c, px, py) {
+  c.fillStyle = C.ladD; c.fillRect(px + 2, py, 2, 16); c.fillRect(px + 12, py, 2, 16);
+  c.fillStyle = C.ladL; c.fillRect(px + 2, py, 1, 16); c.fillRect(px + 12, py, 1, 16);
+  for (const ry of [2, 6, 10, 14]) {
+    c.fillStyle = C.rung; c.fillRect(px + 4, py + ry, 8, 1);
+    c.fillStyle = C.ladD; c.fillRect(px + 4, py + ry + 1, 8, 1);
+  }
+}
+function drawBar(c, px, py) {
+  c.fillStyle = C.bar; c.fillRect(px, py + 2, 16, 2);
+  c.fillStyle = C.barHi; c.fillRect(px, py + 2, 16, 1);
+}
+function drawGold(c, px, py, i) {
+  c.fillStyle = C.gOut; c.fillRect(px + 5, py + 8, 6, 1); c.fillRect(px + 4, py + 9, 8, 1); c.fillRect(px + 3, py + 10, 10, 4);
+  c.fillStyle = C.gHi; c.fillRect(px + 5, py + 9, 6, 1);
+  c.fillStyle = C.g; c.fillRect(px + 4, py + 10, 8, 3);
+  c.fillStyle = C.gHi; c.fillRect(px + 5, py + 10, 2, 1);
+  const ph = (clock * 0.7 + i * 0.37) % 2;
+  if (ph < 0.16) { c.fillStyle = '#fff'; c.fillRect(px + 11, py + 6, 1, 3); c.fillRect(px + 10, py + 7, 3, 1); }
+}
+function buildStatic() {
+  sc.width = FW * S; sc.height = FH * S;
+  sctx.setTransform(S, 0, 0, S, 0, 0); sctx.imageSmoothingEnabled = false;
+  const g = sctx.createLinearGradient(0, 0, 0, FH);
+  g.addColorStop(0, C.bgTop); g.addColorStop(1, C.bgBot);
+  sctx.fillStyle = g; sctx.fillRect(0, 0, FW, FH);
+  sctx.fillStyle = C.dot;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sctx.fillRect(x * TS + 7, y * TS + 7, 2, 2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (holes.has(i)) continue;
+    const c = tiles[i], px = x * TS, py = y * TS;
+    if (c === '#' || c === 'T') drawBrick(sctx, px, py);
+    else if (c === 'X') drawConcrete(sctx, px, py);
+    else if (c === 'H' || (c === 'S' && revealed)) drawLadder(sctx, px, py);
+    else if (c === '-') drawBar(sctx, px, py);
+  }
+  staticDirty = false;
+}
+function clipDraw(x, y, w, h, fn) {
+  if (h <= 0) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); fn(); ctx.restore();
+}
+function mirrorRect(px, py, d) {
+  return (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(px + (d > 0 ? x : 16 - x - w), py + y, w, h); };
+}
+function playerPose(p) {
+  if (p.digT > 0) return 'dig';
+  if (p.moving) return p.mode === 'fall' ? (isBar(p.tx, p.ty) && p.t > 0.6 ? 'bar' : 'fall') : p.mode;
+  if (isBar(p.x, p.y)) return 'bar';
+  if (isLadder(p.x, p.y) && !isSolid(p.x, p.y + 1)) return 'climb';
+  return 'stand';
+}
+function drawPlayer() {
+  const p = player, [ex, ey] = posOf(p);
+  const px = Math.round(ex * TS), py = Math.round(ey * TS), R = mirrorRect(px, py, p.dir);
+  const pose = playerPose(p), f = Math.floor(p.anim * 2) % 2;
+  if (pose === 'climb') {
+    R(5, 1, 6, 1, C.hat); R(4, 2, 8, 1, C.hat); R(3, 3, 10, 1, C.hatD);
+    R(5, 4, 6, 2, C.skin); R(5, 6, 6, 1, C.suitD);
+    R(5, 7, 6, 4, C.suit); R(5, 10, 6, 1, C.suitD);
+    if (f) { R(3, 3, 2, 5, C.suit); R(3, 2, 2, 1, C.skin); R(11, 7, 2, 4, C.suit); R(11, 11, 2, 1, C.skin); }
+    else { R(11, 3, 2, 5, C.suit); R(11, 2, 2, 1, C.skin); R(3, 7, 2, 4, C.suit); R(3, 11, 2, 1, C.skin); }
+    if (f) { R(5, 11, 2, 3, C.suitD); R(5, 14, 2, 2, C.boot); R(9, 11, 2, 2, C.suitD); R(9, 13, 2, 2, C.boot); }
+    else { R(9, 11, 2, 3, C.suitD); R(9, 14, 2, 2, C.boot); R(5, 11, 2, 2, C.suitD); R(5, 13, 2, 2, C.boot); }
+    return;
+  }
+  if (pose === 'bar') {
+    R(4, 2, 2, 6, C.suit); R(10, 2, 2, 6, C.suit); R(4, 2, 2, 1, C.skin); R(10, 2, 2, 1, C.skin);
+    R(6, 3, 4, 1, C.hat); R(5, 4, 6, 1, C.hat); R(5, 5, 6, 1, C.hatD); R(9, 4, 2, 1, C.lamp);
+    R(6, 6, 4, 2, C.skin); R(8, 6, 1, 1, C.eye);
+    R(5, 8, 6, 4, C.suit); R(5, 11, 6, 1, C.suitD);
+    if (f && p.moving) { R(5, 12, 2, 2, C.suitD); R(4, 14, 2, 2, C.boot); R(9, 12, 2, 2, C.suitD); R(10, 14, 2, 2, C.boot); }
+    else { R(5, 12, 2, 2, C.suitD); R(5, 14, 2, 2, C.boot); R(9, 12, 2, 2, C.suitD); R(9, 14, 2, 2, C.boot); }
+    return;
+  }
+  // stand / run / fall / dig — side view
+  R(5, 1, 6, 1, C.hat); R(4, 2, 8, 1, C.hat); R(3, 3, 10, 1, C.hatD); R(10, 1, 2, 2, C.lamp);
+  R(5, 4, 6, 3, C.skin); R(9, 5, 1, 1, C.eye);
+  R(5, 7, 6, 3, C.suit); R(5, 10, 6, 1, C.suitD); R(7, 10, 2, 1, C.belt);
+  if (pose === 'fall') {
+    R(3, 4, 2, 3, C.suit); R(3, 3, 2, 1, C.skin); R(11, 4, 2, 3, C.suit); R(11, 3, 2, 1, C.skin);
+    R(4, 11, 2, 3, C.suitD); R(3, 14, 3, 2, C.boot); R(10, 11, 2, 3, C.suitD); R(10, 14, 3, 2, C.boot);
+    return;
+  }
+  R(4, 7, 1, 3, C.suitD);
+  if (pose === 'dig') { R(10, 8, 2, 2, C.suit); R(11, 10, 2, 2, C.tool); R(13, 11, 2, 2, C.tool); R(14, 12, 1, 1, C.toolHi); }
+  else { R(10, 8, 2, 1, C.suit); R(11, 8, 4, 2, C.tool); R(14, 8, 1, 1, C.toolHi); R(11, 9, 1, 1, C.skin); }
+  if (pose === 'run' && f === 0) {
+    R(4, 11, 2, 3, C.suitD); R(3, 14, 3, 2, C.boot); R(9, 11, 2, 2, C.suitD); R(10, 12, 2, 2, C.suitD); R(10, 14, 3, 2, C.boot);
+  } else if (pose === 'run') {
+    R(6, 11, 2, 3, C.suitD); R(8, 11, 2, 3, C.suitD); R(5, 14, 3, 2, C.boot); R(8, 14, 3, 2, C.boot);
+  } else {
+    R(5, 11, 2, 3, C.suitD); R(9, 11, 2, 3, C.suitD); R(4, 14, 3, 2, C.boot); R(9, 14, 3, 2, C.boot);
+  }
+}
+function drawEnemyBody(e, px, py) {
+  const d = e.dir, R = mirrorRect(px, py, d);
+  const f = e.moving ? Math.floor(e.anim * 2) % 2 : 0;
+  const climbing = e.moving ? e.mode === 'climb' : (isLadder(e.x, e.y) && !isSolid(e.x, e.y + 1));
+  const hanging = e.moving ? e.mode === 'bar' : isBar(e.x, e.y);
+  R(8, 1, 1, 2, C.metalD); R(7, 0, 3, 1, ((clock * 3) | 0) % 2 ? C.gHi : C.enL);
+  R(5, 3, 6, 1, C.en); R(4, 4, 8, 4, C.en); R(5, 3, 2, 1, C.enL); R(4, 4, 1, 2, C.enL);
+  R(5, 5, 6, 2, C.visor);
+  const look = Math.sign(player.x - e.x) * d;
+  R(7 + look, 5, 2, 2, e.state === 'trapped' ? C.gHi : C.eyeE);
+  R(3, 8, 10, 5, C.enD); R(5, 9, 6, 2, e.gold ? C.g : C.enL);
+  if (hanging) { R(3, 1, 2, 7, C.metal); R(11, 1, 2, 7, C.metal); }
+  else if (climbing) { if (f) { R(1, 5, 2, 4, C.metal); R(13, 8, 2, 4, C.metal); } else { R(1, 8, 2, 4, C.metal); R(13, 5, 2, 4, C.metal); } }
+  else { R(1, 9, 2, 3, C.metal); R(13, 9, 2, 3, C.metal); }
+  if (e.moving && e.mode === 'run') {
+    if (f) { R(3, 13, 4, 3, C.metalD); R(9, 14, 4, 2, C.metalD); } else { R(3, 14, 4, 2, C.metalD); R(9, 13, 4, 3, C.metalD); }
+  } else { R(3, 13, 4, 3, C.metalD); R(9, 13, 4, 3, C.metalD); }
+}
+function drawEnemy(e) {
+  const [ex, ey] = posOf(e);
+  let px = Math.round(ex * TS), py = Math.round(ey * TS);
+  if (e.state === 'trapped') px += (((clock * 22) | 0) % 2) * 2 - 1;
+  if (e.state === 'spawn') {
+    const k = 1 - e.spawnT / CFG.spawn;
+    ctx.save(); ctx.globalAlpha = ((clock * 16) | 0) % 2 ? 0.9 : 0.4;
+    ctx.beginPath(); ctx.rect(px, py, 16, Math.ceil(16 * k)); ctx.clip();
+    drawEnemyBody(e, px, py); ctx.restore(); return;
+  }
+  drawEnemyBody(e, px, py);
+  if (e.gold) {
+    const gx = px + 4, gy = py - 4;
+    ctx.fillStyle = C.gOut; ctx.fillRect(gx + 1, gy, 6, 1); ctx.fillRect(gx, gy + 1, 8, 3);
+    ctx.fillStyle = C.g; ctx.fillRect(gx + 1, gy + 1, 6, 2); ctx.fillStyle = C.gHi; ctx.fillRect(gx + 1, gy + 1, 2, 1);
+  }
+  if (e.flashT > 0 && ((clock * 8) | 0) % 2) { ctx.strokeStyle = '#c4572e'; ctx.lineWidth = 2; ctx.strokeRect(px - 2, py - 6, 20, 23); }
+}
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (staticDirty) buildStatic();
+  ctx.drawImage(sc, 0, 0);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  for (const h of holes.values()) {
+    const px = h.x * TS, py = h.y * TS;
+    if (h.phase === 'dig') {
+      const cut = Math.round(16 * Math.min(1, h.t / CFG.digTime));
+      clipDraw(px, py + cut, 16, 16 - cut, () => drawBrick(ctx, px, py));
+    } else {
+      ctx.fillStyle = 'rgba(70,45,25,0.16)'; ctx.fillRect(px, py, 16, 16);
+      ctx.fillStyle = C.brickLo; ctx.fillRect(px, py, 1, 16); ctx.fillRect(px + 15, py, 1, 16);
+    }
+  }
+  if (revealed && clock - revealT < 1.6) {
+    const a = 0.55 * (1 - (clock - revealT) / 1.6) * (((clock * 10) | 0) % 2 ? 1 : 0.6);
+    ctx.fillStyle = `rgba(255,214,60,${a.toFixed(3)})`;
+    for (let i = 0; i < W * H; i++) if (tiles[i] === 'S') ctx.fillRect((i % W) * TS, ((i / W) | 0) * TS, 16, 16);
+  }
+  if (hint && clock < hint.until) {
+    const pulse = ((clock * 6) | 0) % 2;
+    hint.cells.forEach(([x, y], i) => {
+      ctx.fillStyle = (i + ((clock * 8) | 0)) % 4 === 0 ? '#ffffff' : '#c4572e';
+      ctx.fillRect(x * TS + 6, y * TS + 6, 4, 4);
+    });
+    for (const [x, y] of hint.digs) {
+      ctx.strokeStyle = pulse ? '#c4572e' : '#ffd23a'; ctx.lineWidth = 2; ctx.strokeRect(x * TS + 1, y * TS + 1, 14, 14);
+    }
+    if (hint.goal) { ctx.strokeStyle = pulse ? '#c4572e' : '#ffffff'; ctx.lineWidth = 1.5; ctx.strokeRect(hint.goal[0] * TS + 1.5, hint.goal[1] * TS + 1.5, 13, 13); }
+  }
+  if (digNo && clock < digNo.until && inb(digNo.x, digNo.y)) {
+    const x = digNo.x * TS, y = digNo.y * TS; ctx.fillStyle = '#d0302a';
+    for (let k = 0; k < 10; k++) { ctx.fillRect(x + 3 + k, y + 3 + k, 1, 1); ctx.fillRect(x + 12 - k, y + 3 + k, 1, 1); ctx.fillRect(x + 4 + k, y + 3 + k, 1, 1); ctx.fillRect(x + 11 - k, y + 3 + k, 1, 1); }
+  }
+  for (let i = 0; i < W * H; i++) if (gold[i]) drawGold(ctx, (i % W) * TS, ((i / W) | 0) * TS, i);
+  for (const e of enemies) if (e.state !== 'dead') drawEnemy(e);
+  if (player && (state !== 'dying' || dyingT > 1.1 && ((clock * 14) | 0) % 2)) drawPlayer();
+  for (const h of holes.values()) {
+    if (h.phase !== 'fill') continue;
+    const px = h.x * TS, py = h.y * TS, hh = Math.round(16 * Math.min(1, h.t / CFG.holeFill));
+    clipDraw(px, py + 16 - hh, 16, hh, () => drawBrick(ctx, px, py));
+  }
+  if (player && player.digT > 0 && player.digHole) {
+    const h = player.digHole, [ex, ey] = posOf(player);
+    const sx = Math.round(ex * TS) + (player.dir > 0 ? 15 : 0), sy = Math.round(ey * TS) + 12;
+    const tx = h.x * TS + 8, ty = h.y * TS + 1;
+    for (let k = 0; k < 6; k++) {
+      const u = k / 5; ctx.fillStyle = ((clock * 30 + k) | 0) % 2 ? C.gHi : '#ffffff';
+      ctx.fillRect(Math.round(sx + (tx - sx) * u), Math.round(sy + (ty - sy) * u), 1, 1);
+    }
+  }
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max * 1.5));
+    ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const p of popups) {
+    ctx.globalAlpha = Math.min(1, p.life * 2.5);
+    ctx.font = (p.big ? '900 10px' : '800 8px') + ' ui-monospace,Menlo,Consolas,monospace';
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fffaf0'; ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.big ? '#a85a00' : C.ink; ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+}
+function burst(x, y, n, colors, spd, life, g) {
+  for (let i = 0; i < n; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * spd * 2, vy: -Math.random() * spd,
+    life: life * (0.6 + Math.random() * 0.4), max: life, c: colors[i % colors.length], s: Math.random() < 0.5 ? 1 : 2, g });
+}
+
+// ============================================================ HUD + overlays
+const $ = id => document.getElementById(id);
+const hScore = $('hScore'), hHi = $('hHi'), hLevel = $('hLevel'), hGold = $('hGold'), hLives = $('hLives');
+const ov = $('overlay');
+let hudKey = '';
+function updateHUD() {
+  const held = enemies.filter(e => e.gold && e.state !== 'dead').length;
+  const k = `${score}|${hi}|${levelIndex}|${goldLeft}|${lives}|${loop}|${muted}|${held}`;
+  if (k === hudKey) return; hudKey = k;
+  hScore.textContent = String(score).padStart(6, '0');
+  hHi.textContent = String(hi).padStart(6, '0');
+  hLevel.textContent = (levelIndex + 1) + (loop ? '·' + (loop + 1) : '');
+  hGold.textContent = held ? `${goldLeft} (${held} held)` : goldLeft;
+  hLives.textContent = lives;
+  $('bMute').textContent = muted ? '×♪' : '♪';
+}
+const isTouch = () => document.body.classList.contains('touch');
+function showOverlay(kind) {
+  ov.className = ''; let html = '';
+  const L = LEVELS[kind === 'title' ? selLevel : levelIndex];
+  if (kind === 'title') {
+    const keys = isTouch()
+      ? `Left pad moves · <b>DIG</b> blasts the floor beside you · <b>?</b> shows the way`
+      : `<kbd>←↑↓→</kbd> move &nbsp; <kbd>Z</kbd>/<kbd>X</kbd> dig left/right &nbsp; <kbd>H</kbd> hint &nbsp; <kbd>Enter</kbd> start`;
+    html = `<div class="panel"><div class="logo">SINKHOLE</div>
+      <div class="tag">Dig holes. Trap robots. Grab every gold bar, then climb out the top.</div>
+      <div class="sel"><button data-act="prev" aria-label="Previous level">◀</button><span>Level <b>${selLevel + 1}</b> · ${L.name}</span><button data-act="next" aria-label="Next level">▶</button></div>
+      <button class="btn" data-act="start">Start</button>
+      <div class="keys">${keys}</div>
+      <div class="small">Hi score ${String(hi).padStart(6, '0')}</div></div>`;
+  } else if (kind === 'ready') {
+    ov.classList.add('ready');
+    html = `<div class="banner"><b>LEVEL ${levelIndex + 1}</b> · ${L.name}${loop ? ` · Loop ${loop + 1}` : ''}
+      ${L.tip ? `<div class="tip">${L.tip}</div>` : ''}
+      <div class="sub">${isTouch() ? 'Tap, move or dig to start' : 'Move or dig to start'} · <b>?</b> shows the way</div></div>`;
+  } else if (kind === 'pause') {
+    html = `<div class="panel"><h2>Paused</h2>
+      <button class="btn" data-act="resume">Resume</button><br>
+      <button class="btn alt" data-act="restart">Restart level</button>
+      <button class="btn alt" data-act="quit">Quit</button>
+      <div class="small">Restarting costs a life.</div></div>`;
+  } else if (kind === 'clear') {
+    const last = levelIndex === LEVELS.length - 1;
+    html = `<div class="panel"><h2>${last ? 'All levels cleared!' : 'Level clear!'}</h2>
+      <div><b>+1000</b> &nbsp;·&nbsp; <b>+1 life</b></div>
+      <div class="small">${last ? 'Back to level 1 — the robots get faster.' : 'Next: ' + LEVELS[levelIndex + 1].name}</div></div>`;
+  } else if (kind === 'over') {
+    html = `<div class="panel"><h2>Game over</h2>
+      <div>Score <b>${String(score).padStart(6, '0')}</b> &nbsp;·&nbsp; Hi <b>${String(hi).padStart(6, '0')}</b></div>
+      <div style="margin-top:.6em"><button class="btn" data-act="retry">Retry level ${levelIndex + 1}</button>
+      <button class="btn alt" data-act="title">Title</button></div></div>`;
+  }
+  ov.innerHTML = html;
+}
+function hideOverlay() { ov.className = 'hidden'; ov.innerHTML = ''; }
+function changeSel(d) { selLevel = (selLevel + d + LEVELS.length) % LEVELS.length; setupLevel(selLevel); showOverlay('title'); }
+function confirm() {
+  if (state === 'title') newGame(selLevel);
+  else if (state === 'ready') beginPlay();
+  else if (state === 'paused') togglePause();
+  else if (state === 'clear') clearT = 0;
+  else if (state === 'over') newGame(levelIndex);
+}
+ov.addEventListener('click', e => {
+  audioInit();
+  const b = e.target.closest('[data-act]'), act = b && b.dataset.act;
+  if (state === 'title') {
+    if (act === 'start') newGame(selLevel); else if (act === 'prev') changeSel(-1); else if (act === 'next') changeSel(1);
+  } else if (state === 'ready') beginPlay();
+  else if (state === 'paused') {
+    if (act === 'resume') togglePause(); else if (act === 'restart') restartLevel(); else if (act === 'quit') toTitle();
+  } else if (state === 'clear') clearT = 0;
+  else if (state === 'over') { if (act === 'retry') newGame(levelIndex); else if (act === 'title') toTitle(); }
+});
+$('bPause').addEventListener('click', () => { audioInit(); if (state === 'playing' || state === 'paused') togglePause(); });
+$('bMute').addEventListener('click', () => { audioInit(); toggleMute(); });
+$('bHint').addEventListener('click', () => { audioInit(); showHint(); });
+function toggleMute() { muted = !muted; store.set('muted', muted); if (master) master.gain.value = muted ? 0 : 0.22; updateHUD(); }
+
+// ============================================================ keyboard
+const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+const digMap = { KeyZ: -1, KeyQ: -1, KeyJ: -1, Comma: -1, KeyX: 1, KeyE: 1, KeyK: 1, Period: 1 };
+window.addEventListener('keydown', e => {
+  const dir = keyMap[e.code], dg = digMap[e.code];
+  if (dir || dg || e.code === 'Space') e.preventDefault();
+  if (e.repeat && (dir || dg)) return;
+  audioInit();
+  if (state === 'title') {
+    if (dir === 'left') changeSel(-1); else if (dir === 'right') changeSel(1);
+    else if (e.code === 'Enter' || e.code === 'Space') confirm();
+    return;
+  }
+  if (dir) { const i = input.held.indexOf(dir); if (i >= 0) input.held.splice(i, 1); input.held.unshift(dir); if (state === 'ready') beginPlay(); }
+  else if (dg) { if (state === 'ready') beginPlay(); if (state === 'playing') queueDig(dg); }
+  else if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'playing' || state === 'paused') togglePause(); }
+  else if (e.code === 'KeyR') { if (state === 'playing' || state === 'paused' || state === 'ready') restartLevel(); }
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'KeyH' || e.code === 'Slash') showHint();
+  else if (e.code === 'Enter' || e.code === 'Space') confirm();
+});
+window.addEventListener('keyup', e => {
+  const dir = keyMap[e.code]; if (!dir) return;
+  const i = input.held.indexOf(dir); if (i >= 0) input.held.splice(i, 1);
+});
+window.addEventListener('blur', () => { input.held.length = 0; input.touchDir = null; renderDpad(); if (state === 'playing') togglePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
+
+// ============================================================ touch
+const dpad = $('dpad'); let dpadId = null;
+function renderDpad() { for (const d of ['up', 'down', 'left', 'right']) dpad.querySelector('.' + d).classList.toggle('on', input.touchDir === d); }
+function dpadAt(e) {
+  const r = dpad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  input.touchDir = Math.hypot(dx, dy) < r.width * 0.1 ? null : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+  renderDpad();
+}
+dpad.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioInit(); dpadId = e.pointerId;
+  try { dpad.setPointerCapture(e.pointerId); } catch (_) {}
+  dpadAt(e); if (state === 'ready') beginPlay();
+});
+dpad.addEventListener('pointermove', e => { if (e.pointerId === dpadId) dpadAt(e); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) dpad.addEventListener(t, e => {
+  if (e.pointerId === dpadId) { dpadId = null; input.touchDir = null; renderDpad(); }
+});
+for (const [id, d] of [['digL', -1], ['digR', 1]]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); audioInit(); b.classList.add('on');
+    if (state === 'ready') beginPlay(); if (state === 'playing') queueDig(d); else if (state !== 'dying') confirmTouch();
+  });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on'));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function confirmTouch() { if (state === 'clear') clearT = 0; }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); if (state === 'ready') beginPlay(); });
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+function markTouch() { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); requestAnimationFrame(resize); } }
+if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+window.addEventListener('touchstart', markTouch, { passive: true });
+
+// ============================================================ sound (synthesized)
+let ac = null, master = null, noiseBuf = null;
+function audioInit() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.22; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { ac = null; }
+}
+function tone(f, dur, type, vol, slide, delay) {
+  if (!ac || muted) return;
+  const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+  g.gain.setValueAtTime(vol || 0.3, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol, freq) {
+  if (!ac || muted) return;
+  const t0 = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur);
+}
+const sfx = {
+  dig() { noise(0.22, 0.6, 900); tone(240, 0.18, 'square', 0.12, 90); },
+  gold() { tone(988, 0.07, 'square', 0.25); tone(1480, 0.12, 'square', 0.25, null, 0.07); },
+  trap() { tone(320, 0.14, 'triangle', 0.5, 640); },
+  crush() { noise(0.35, 0.8, 260); tone(140, 0.3, 'sawtooth', 0.25, 45); },
+  death() { tone(700, 1.0, 'sawtooth', 0.22, 70); noise(0.4, 0.3, 500); },
+  nope() { tone(130, 0.09, 'square', 0.18, 90); },
+  hint() { tone(660, 0.06, 'triangle', 0.3); tone(880, 0.08, 'triangle', 0.3, null, 0.06); },
+  reveal() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.13, 'square', 0.25, null, i * 0.09)); },
+  clear() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.15, 'square', 0.25, null, i * 0.11)); },
+};
+
+// ============================================================ layout + loop
+function resize() {
+  let aw, ah;
+  if (isTouch() && window.innerHeight > window.innerWidth) {        // phone upright: board + pad as one centred block
+    aw = window.innerWidth - 22;
+    ah = window.innerHeight - $('hud').offsetHeight - $('controls').offsetHeight - 70;
+  } else {
+    const r = $('stage').getBoundingClientRect();
+    aw = r.width - 18; ah = r.height - 18;
+  }
+  aw = Math.max(120, aw); ah = Math.max(70, ah);
+  const k = Math.min(aw / FW, ah / FH);
+  const cssW = Math.floor(FW * k), cssH = Math.floor(FH * k);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  S = Math.max(1, Math.round(k * dpr));
+  cv.width = FW * S; cv.height = FH * S;
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  screenEl.style.setProperty('--u', (cssW / FW).toFixed(3));
+  staticDirty = true;
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+const STEP = 1 / 120; let last = performance.now(), acc = 0;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1;
+  if (!manual) { acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; } }
+  render(); updateHUD();
+  requestAnimationFrame(frame);
+}
+
+// test/debug hook
+window.SINKHOLE = {
+  get state() { return state; }, get level() { return levelIndex; }, get goldLeft() { return goldLeft; },
+  get score() { return score; }, get lives() { return lives; }, get player() { return player; }, get enemies() { return enemies; },
+  get holes() { return holes; }, get revealed() { return revealed; }, LEVELS, W, H,
+  setManual(v) { manual = v; }, tick(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n; i++) update(STEP); },
+  newGame, loadLevel, beginPlay, queueDig, hold(d) { input.held = d ? [d] : []; },
+  removeEnemies() { enemies = []; }, computeHint, showHint, get hint() { return hint; }, tileAt, isSolid, isLadder, isBar, passable, supported, goldAt: (x, y) => !!gold[y * W + x],
+};
+
+resize(); toTitle(); requestAnimationFrame(t => { last = t; resize(); frame(t); });
+})();
+</script>
+</body>
+</html>
