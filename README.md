@@ -9,7 +9,9 @@ A dig-and-trap arcade platformer: eight levels of brick, ladders and monkey bars
 
 ## Quick start
 
-1. Download **`Sinkhole.html`**.
+**[▶ Play in your browser](https://kybamboo.github.io/SINKHOLE/)**, or play offline:
+
+1. Download **`index.html`**. Rename it if you like, for example to `Sinkhole.html`.
 2. Open it in Chrome, Edge, Firefox or Safari, on a computer or a phone.
 3. Press **Start**, then move or dig to begin the level.
 
